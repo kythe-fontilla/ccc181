@@ -23,12 +23,11 @@
           <p id="position" class="fs-5 mb-3">
             {% if ticket.status != 'waiting' %}
               &nbsp;
-            {% elif ahead == 0 %}
+            {% elif position == 1 %}
               You're next!
             {% else %}
-              {{ ahead }} {{ 'team' if ahead == 1 else 'teams' }} ahead of you
+              You are number {{ position }} of {{ in_line }} in line
             {% endif %}
-          </p>
         </div>
 
         {% if ticket.members %}
@@ -87,12 +86,12 @@
 
       if (data.status !== "waiting") {
         position.textContent = "\u00a0";
-      } else if (data.ahead === 0) {
+      } else if (data.position === 1) {
         position.textContent = "You're next!";
       } else {
-        position.textContent = data.ahead + (data.ahead === 1 ? " team" : " teams") + " ahead of you";
+        position.textContent = "You are number " + data.position + " of " + data.in_line + " in line";
       }
-
+      
       if (leaveForm && data.status !== "waiting" && data.status !== "called") {
         leaveForm.hidden = true;
       }

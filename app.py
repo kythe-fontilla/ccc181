@@ -11,6 +11,7 @@ from datetime import datetime
 from models import Service, Ticket, TicketMember, User, db
 from queries import waiting_list
 from sqlalchemy.orm import selectinload
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -126,15 +127,6 @@ def index():
 def all_services():
     return db.session.scalars(db.select(Service).order_by(Service.id)).all()
 
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status == "waiting",
-                   Ticket.created_at < t.created_at))
-    return db.session.scalar(stmt)
-
 def games_played(user_id):
     """Count the person's served tickets. Computed, never stored."""
     stmt = (db.select(func.count())
@@ -221,14 +213,17 @@ def join():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template("ticket.html", ticket=t, service=t.service,
-                           ahead=people_ahead(t))
+                           position=position, in_line=in_line)
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    return {"status": t.status, "ahead": people_ahead(t), "court": t.court}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position,
+            "in_line": in_line, "court": t.court}
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
