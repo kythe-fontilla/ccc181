@@ -185,3 +185,42 @@ def create_ticket():
 
     body = ticket_json(t)
     return body, 201, {"Location": url_for("api.get_ticket", ticket_id=t.id)}
+
+PATCH_TARGETS = {
+    "waiting": ("left", "no-show"),
+    "called": ("served", "no-show", "left"),
+}
+
+
+@api.patch("/tickets/<int:ticket_id>")
+def update_ticket(ticket_id):
+    t = db.get_or_404(Ticket, ticket_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Send a JSON object as the request body")
+
+    new_status = data.get("status")
+    if not isinstance(new_status, str) or new_status not in TICKET_STATUSES:
+        return problem(422, "Validation failed",
+                       {"status": f"Use one of: {', '.join(TICKET_STATUSES)}."})
+
+    if new_status not in PATCH_TARGETS.get(t.status, ()):
+        return problem(409, f"Cannot change a {t.status} ticket to {new_status}")
+
+    served = []
+    if new_status == "served":
+        game = db.session.scalars(
+            db.select(Ticket).filter_by(status="called", court=t.court)).all()
+        for x in game:
+            x.status = "served"
+            x.court = None
+        served = [x.id for x in game]
+    else:
+        t.status = new_status
+        t.court = None  # the court CHECK only allows a court while called
+    db.session.commit()
+
+    body = ticket_json(t)
+    if served:
+        body["served_tickets"] = served
+    return body
