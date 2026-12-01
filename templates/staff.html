@@ -92,9 +92,9 @@
       {% for t in queue %}
       <tr>
         <th scope="row">#{{ t.id }}</th>
-        <td>{{ t.user.name }}</td>
-        <td>{{ t.service.name }}</td>
-        <td>{{ t.members|map(attribute='name')|join(', ') or "—" }}</td>
+        <td>{{ t.person }}</td>
+        <td>{{ t.service }}</td>
+        <td>{{ t.members or "—" }}</td>
         <td>
           {% if t.status == "called" %}
             <span class="badge text-bg-primary">Called (Court {{ t.court }})</span>
@@ -103,7 +103,7 @@
           {% endif %}
         </td>
         <td>{{ t.created_at|local }}</td>
-        <td>{{ games[t.user_id] }}</td>
+        <td>{{ t.games }}</td>
         <td>{% if t.status == "waiting" %}{{ t.created_at|waited }}{% else %}—{% endif %}</td>
         <td>
           <div class="d-flex gap-2">

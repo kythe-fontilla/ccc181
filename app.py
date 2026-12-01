@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from datetime import timedelta, timezone
 from datetime import datetime 
 from models import Service, Ticket, TicketMember, User, db
+from queries import waiting_list
+from sqlalchemy.orm import selectinload
 
 load_dotenv()
 
@@ -249,16 +251,12 @@ def delete_ticket(ticket_id):
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (db.select(Ticket)
-            .where(Ticket.status.in_(["waiting", "called"]))
-            .order_by(Ticket.created_at, Ticket.id))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
+    queue = waiting_list(service_id)
 
     used = courts_in_use()
     waiting = db.session.scalars(
-        db.select(Ticket).filter_by(status="waiting")).all()
+        db.select(Ticket).filter_by(status="waiting")
+        .options(selectinload(Ticket.members))).all()
     return render_template(
         "staff.html",
         queue=queue,
@@ -270,7 +268,6 @@ def staff_dashboard():
         short=short_court(),
         court_counts={c: court_players(g) for c, g in used.items()},
         waiting_players=sum(players_of(t) for t in waiting),
-        games={t.user_id: games_played(t.user_id) for t in queue},
     )
 
 STAFF_ACTIONS = ("serve", "no-show")
