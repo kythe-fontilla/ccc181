@@ -3,7 +3,10 @@
 
 {% block content %}
 <h1 class="h3 mb-3">Staff dashboard</h1>
-<p><a href="{{ url_for('services_list') }}">Manage services</a></p>
+<p>
+  <a href="{{ url_for('services_list') }}">Manage services</a> ·
+  <a href="{{ url_for('staff_reports') }}">Reports</a>
+</p>
 
 <!-- Court status strip (FR-05) -->
 <section aria-labelledby="courts-heading" class="mb-4">
@@ -100,6 +103,7 @@
             <span class="badge text-bg-primary">Called (Court {{ t.court }})</span>
           {% else %}
             <span class="badge text-bg-warning">Waiting</span>
+            {% if t.waiting_long %}<span class="badge text-bg-danger">Waiting long</span>{% endif %}
           {% endif %}
         </td>
         <td>{{ t.created_at|local }}</td>

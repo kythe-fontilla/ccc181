@@ -11,7 +11,8 @@ from datetime import datetime
 from models import Service, Ticket, TicketMember, User, db
 from queries import waiting_list
 from sqlalchemy.orm import selectinload
-from queries import queue_position, waiting_list
+from queries import (daily_summary, fairness_today, queue_position,
+                     services_today, waiting_list)
 
 load_dotenv()
 
@@ -264,6 +265,12 @@ def staff_dashboard():
         court_counts={c: court_players(g) for c, g in used.items()},
         waiting_players=sum(players_of(t) for t in waiting),
     )
+    
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(),
+                           players=fairness_today())
 
 STAFF_ACTIONS = ("serve", "no-show")
 

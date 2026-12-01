@@ -43,3 +43,21 @@ size does not fit.
 **Test by hand:** with 6 waiting tickets, ticket #15 showed "number 6 of 6".
 After marking #10 as no-show, it changed to "number 5 of 5" within 10 seconds,
 without reloading.
+
+## Part 4: reports
+
+Queries are in `queries.py`: `DAILY_SUMMARY` (GROUP BY, FILTER, CTE),
+`SERVICES_TODAY` (LEFT JOIN, date condition in ON), `FAIRNESS_TODAY`
+(GROUP BY with HAVING; persona report for Swishy, FR-06) and the
+"waiting long" scalar subquery inside `WAITING_LIST`.
+
+**Check by hand** (tickets #10 to #15 are today; #2 to #9 are older):
+
+| Query | Expected (by hand) | Actual | Match? |
+| --- | --- | --- | --- |
+| Daily summary, today | joined 6, served 5, no-show 1, left 0, 83.3% | same | Yes |
+| Today by service | Service 1: 1, Service 2: 1, Service 3: 4 | same | Yes |
+
+**Waiting long:** with no called ticket the average is NULL and no row is
+flagged. After one game was called and served, older waiting tickets showed
+the badge.
