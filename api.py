@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 from werkzeug.exceptions import HTTPException
 
-from courts import COURTS, GAME_SIZE, court_players, courts_in_use
+from courts import (COURTS, GAME_SIZE, call_next_game, court_players,
+                    courts_in_use)
 from models import Service, Ticket, TicketMember, User, db
 from queries import queue_position
 
@@ -231,3 +232,23 @@ def delete_ticket(ticket_id):
     db.session.delete(t)  # hard delete: the row is gone for good
     db.session.commit()
     return "", 204
+
+@api.post("/courts/call-next")
+def call_next_courts():
+    r = call_next_game()
+    if not r["ok"]:
+        if r["reason"] == "no_fit":
+            title = (f"Court {r['court']} needs {r['gap']} more player(s), "
+                     "but no waiting ticket fits")
+        elif r["reason"] == "all_full":
+            title = "All courts are in use"
+        else:
+            title = "Not enough waiting players to fill a game of 4"
+        return problem(409, title)
+
+    return {
+        "court": r["court"],
+        "filled_short_court": r["filled"],
+        "players": sum(t.players for t in r["group"]),
+        "tickets": [ticket_json(t) for t in r["group"]],
+    }
