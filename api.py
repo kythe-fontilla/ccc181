@@ -1,11 +1,12 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, url_for
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 from werkzeug.exceptions import HTTPException
 
-from models import Service, Ticket, db
-from queries import queue_position
 from courts import COURTS, GAME_SIZE, court_players, courts_in_use
+from models import Service, Ticket, TicketMember, User, db
+from queries import queue_position
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -115,3 +116,72 @@ def list_courts():
             "needs": GAME_SIZE - players if game else None,
         })
     return {"items": items}
+
+@api.post("/tickets")
+def create_ticket():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Send a JSON object as the request body")
+
+    errors = {}
+
+    name = data.get("name")
+    name = name.strip() if isinstance(name, str) else ""
+    if not name or len(name) > 80:
+        errors["name"] = "Enter a name (1 to 80 characters)."
+
+    email = data.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+    if "@" not in email or len(email) > 120:
+        errors["email"] = "Enter a valid email address."
+
+    service = None
+    service_id = data.get("service_id")
+    if (isinstance(service_id, int) and not isinstance(service_id, bool)
+            and 1 <= service_id <= 2_147_483_647):
+        service = db.session.get(Service, service_id)
+    if service is None or not service.active:
+        errors["service_id"] = "Choose an active service."
+        service = None
+
+    # partner is a list of names, for example ["Ben"] or ["Eli", "Fe", "Gio"]
+    raw = data.get("partner", [])
+    members = []
+    if not isinstance(raw, list) or not all(isinstance(n, str) for n in raw):
+        errors["partner"] = "partner must be a list of names."
+    else:
+        members = [n.strip() for n in raw if n.strip()]
+        if any(len(n) > 80 for n in members):
+            errors["partner"] = "Each name can have up to 80 characters."
+        elif service is not None:
+            if service.id == 3:
+                members = []  # looking for a partner: names are ignored
+            elif service.id == 1 and len(members) != 1:
+                errors["partner"] = "This service is for 2 players: send exactly 1 name."
+            elif service.id == 2 and len(members) != 3:
+                errors["partner"] = "A group of 4 needs exactly 3 other names."
+
+    if errors:
+        return problem(422, "Validation failed", errors)
+
+    user = db.session.scalar(db.select(User).filter_by(email=email))
+    if user is not None:
+        active = db.session.scalar(
+            db.select(Ticket).filter_by(user_id=user.id)
+            .where(Ticket.status.in_(["waiting", "called"])))
+        if active is not None:
+            return problem(409, f"This email already has ticket #{active.id}")
+    else:
+        user = User(name=name, email=email)
+
+    t = Ticket(user=user, service=service,
+               members=[TicketMember(name=n) for n in members])
+    db.session.add(t)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "This email already has an active ticket")
+
+    body = ticket_json(t)
+    return body, 201, {"Location": url_for("api.get_ticket", ticket_id=t.id)}
