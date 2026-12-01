@@ -16,8 +16,6 @@ class User(db.Model):
     role: Mapped[str] = mapped_column(String(20), default="visitor",
                                       server_default="visitor")
 
-    tickets: Mapped[list["Ticket"]] = relationship(back_populates="user")
-
     __table_args__ = (
         CheckConstraint("role IN ('visitor', 'staff')", name="ck_users_role"),
     )
@@ -44,7 +42,7 @@ class Ticket(db.Model):
                                                  server_default=func.now())
     called_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"))
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True)
     service_id: Mapped[int] = mapped_column(
         ForeignKey("services.id", ondelete="RESTRICT"))
 
@@ -62,7 +60,10 @@ class Ticket(db.Model):
             "court IS NULL OR (court BETWEEN 1 AND 3 AND status = 'called')",
             name="ck_tickets_court"),
         Index("uq_tickets_one_active_per_user", "user_id", unique=True,
-                postgresql_where=text("status IN ('waiting', 'called')")),       
+                postgresql_where=text("status IN ('waiting', 'called')")), 
+        Index("ix_tickets_waiting", "service_id", "created_at",
+              postgresql_where=text("status = 'waiting'")),
+        Index("ix_tickets_created_at", "created_at"),      
     )
 
     @property
