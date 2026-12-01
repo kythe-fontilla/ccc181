@@ -4,7 +4,7 @@ from itertools import combinations
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 from datetime import timedelta, timezone
 from datetime import datetime 
@@ -99,7 +99,8 @@ def pick_next_game(needed=GAME_SIZE):
     Returns a list of tickets, or None if it cannot be filled yet."""
     waiting = db.session.scalars(
         db.select(Ticket).filter_by(status="waiting")
-        .order_by(Ticket.created_at, Ticket.id).limit(12)).all()
+        .order_by(Ticket.created_at, Ticket.id).limit(12)
+        .with_for_update(skip_locked=True)).all()
     best = None
     for size in range(1, len(waiting) + 1):
         for combo in combinations(waiting, size):
@@ -307,6 +308,7 @@ def staff_action(ticket_id, action):
 
 @app.post("/staff/call-next")
 def call_next():
+    db.session.execute(text("SELECT pg_advisory_xact_lock(1)"))
     short = short_court()
     if short:
         court, gap = short
