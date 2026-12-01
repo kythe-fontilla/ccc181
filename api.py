@@ -224,3 +224,10 @@ def update_ticket(ticket_id):
     if served:
         body["served_tickets"] = served
     return body
+
+@api.delete("/tickets/<int:ticket_id>")
+def delete_ticket(ticket_id):
+    t = db.get_or_404(Ticket, ticket_id)
+    db.session.delete(t)  # hard delete: the row is gone for good
+    db.session.commit()
+    return "", 204
