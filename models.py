@@ -16,10 +16,11 @@ class User(db.Model):
     role: Mapped[str] = mapped_column(String(20), default="visitor",
                                       server_default="visitor")
 
+    tickets: Mapped[list["Ticket"]] = relationship(back_populates="user")
+
     __table_args__ = (
         CheckConstraint("role IN ('visitor', 'staff')", name="ck_users_role"),
     )
-
 
 class Service(db.Model):
     __tablename__ = "services"
