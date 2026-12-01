@@ -1,14 +1,15 @@
 import os
 
-from itertools import combinations
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func, text
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from datetime import timedelta, timezone
 from datetime import datetime 
 from models import Service, Ticket, TicketMember, User, db
+from courts import (COURTS, call_next_game, court_players, courts_in_use,
+                    first_free_court, players_of, short_court)
 from queries import waiting_list
 from sqlalchemy.orm import selectinload
 from queries import (daily_summary, fairness_today, queue_position,
@@ -59,66 +60,10 @@ def seed():
 
 APP_NAME = "ShuttleStack"
 
-COURTS = [1, 2, 3]
-
-GAME_SIZE = 4
 
 def count_names(text):
     """Number of non-empty comma-separated names in the partner field."""
     return len([n for n in text.split(",") if n.strip()])
-
-
-def players_of(t):
-    return t.players
-
-def courts_in_use():
-    """Return {court_number: [tickets]} for courts with a game in progress."""
-    stmt = (db.select(Ticket)
-            .where(Ticket.status == "called", Ticket.court.is_not(None))
-            .order_by(Ticket.id))
-    used = {}
-    for t in db.session.scalars(stmt):
-        used.setdefault(t.court, []).append(t)
-    return used
-
-
-def court_players(game):
-    return sum(players_of(t) for t in game)
-
-
-def short_court():
-    """Return (court_number, gap) for the first court with fewer than 4 players, else None."""
-    for c, game in sorted(courts_in_use().items()):
-        gap = GAME_SIZE - court_players(game)
-        if gap > 0:
-            return c, gap
-    return None
-
-
-def pick_next_game(needed=GAME_SIZE):
-    """Find waiting tickets that add up to exactly `needed` players.
-    Among the possible sets, choose the one with the earliest tickets,
-    so nobody is split and passed-over tickets are tried first next time.
-    Returns a list of tickets, or None if it cannot be filled yet."""
-    waiting = db.session.scalars(
-        db.select(Ticket).filter_by(status="waiting")
-        .order_by(Ticket.created_at, Ticket.id).limit(12)
-        .with_for_update(skip_locked=True)).all()
-    best = None
-    for size in range(1, len(waiting) + 1):
-        for combo in combinations(waiting, size):
-            if sum(players_of(t) for t in combo) == needed:
-                key = sorted(t.id for t in combo)
-                if best is None or key < best[0]:
-                    best = (key, list(combo))
-    return best[1] if best else None
-
-def first_free_court():
-    used = courts_in_use()
-    for c in COURTS:
-        if c not in used:
-            return c
-    return None
 
 @app.context_processor
 def inject_app_name():
@@ -311,35 +256,19 @@ def staff_action(ticket_id, action):
 
 @app.post("/staff/call-next")
 def call_next():
-    db.session.execute(text("SELECT pg_advisory_xact_lock(1)"))
-    short = short_court()
-    if short:
-        court, gap = short
-        group = pick_next_game(gap)
-        if group is None:
-            flash(f"Court {court} needs {gap} more player(s), but no waiting ticket fits yet.", "warning")
-            return redirect(url_for("staff_dashboard"))
-        message = f"Court {court} filled: called"
+    r = call_next_game()
+    if r["ok"]:
+        numbers = ", ".join(f"#{t.id}" for t in r["group"])
+        label = f"Court {r['court']} filled: called" if r["filled"] else f"Court {r['court']}: called"
+        flash(f"{label} {numbers}.", "info")
+    elif r["reason"] == "no_fit":
+        flash(f"Court {r['court']} needs {r['gap']} more player(s), but no waiting ticket fits yet.", "warning")
+    elif r["reason"] == "all_full":
+        flash("All 3 courts are in use. Serve a game first.", "warning")
     else:
-        court = first_free_court()
-        if court is None:
-            flash("All 3 courts are in use. Serve a game first.", "warning")
-            return redirect(url_for("staff_dashboard"))
-        group = pick_next_game()
-        if group is None:
-            flash("Not enough players yet to fill a game of 4.", "warning")
-            return redirect(url_for("staff_dashboard"))
-        message = f"Court {court}: called"
-
-    for t in group:
-        t.status = "called"
-        t.court = court
-        t.called_at = func.now()  # the database fills in the time
-    db.session.commit()
-    numbers = ", ".join(f"#{t.id}" for t in group)
-    flash(f"{message} {numbers}.", "info")
+        flash("Not enough players yet to fill a game of 4.", "warning")
     return redirect(url_for("staff_dashboard"))
-
+   
 @app.get("/staff/services")
 def services_list():
     return render_template("services.html", services=all_services())
