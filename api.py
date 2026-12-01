@@ -5,6 +5,7 @@ from werkzeug.exceptions import HTTPException
 
 from models import Service, Ticket, db
 from queries import queue_position
+from courts import COURTS, GAME_SIZE, court_players, courts_in_use
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -98,3 +99,19 @@ def list_tickets():
 def get_ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
     return ticket_json(t)
+
+@api.get("/courts")
+def list_courts():
+    used = courts_in_use()
+    items = []
+    for c in COURTS:
+        game = used.get(c, [])
+        players = court_players(game)
+        items.append({
+            "court": c,
+            "in_use": bool(game),
+            "tickets": [t.id for t in game],
+            "players": players,
+            "needs": GAME_SIZE - players if game else None,
+        })
+    return {"items": items}
