@@ -3,7 +3,10 @@
 
 {% block content %}
 <h1 class="h3 mb-3">Staff dashboard</h1>
-<p><a href="{{ url_for('services_list') }}">Manage services</a></p>
+<p>
+  <a href="{{ url_for('services_list') }}">Manage services</a> ·
+  <a href="{{ url_for('staff_reports') }}">Reports</a>
+</p>
 
 <!-- Court status strip (FR-05) -->
 <section aria-labelledby="courts-heading" class="mb-4">
@@ -92,18 +95,19 @@
       {% for t in queue %}
       <tr>
         <th scope="row">#{{ t.id }}</th>
-        <td>{{ t.user.name }}</td>
-        <td>{{ t.service.name }}</td>
-        <td>{{ t.members|map(attribute='name')|join(', ') or "—" }}</td>
+        <td>{{ t.person }}</td>
+        <td>{{ t.service }}</td>
+        <td>{{ t.members or "—" }}</td>
         <td>
           {% if t.status == "called" %}
             <span class="badge text-bg-primary">Called (Court {{ t.court }})</span>
           {% else %}
             <span class="badge text-bg-warning">Waiting</span>
+            {% if t.waiting_long %}<span class="badge text-bg-danger">Waiting long</span>{% endif %}
           {% endif %}
         </td>
         <td>{{ t.created_at|local }}</td>
-        <td>{{ games[t.user_id] }}</td>
+        <td>{{ t.games }}</td>
         <td>{% if t.status == "waiting" %}{{ t.created_at|waited }}{% else %}—{% endif %}</td>
         <td>
           <div class="d-flex gap-2">

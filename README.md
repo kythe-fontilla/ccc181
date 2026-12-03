@@ -3,6 +3,7 @@
 **ShuttleStack** is a queue system for a public badminton venue in Wet Market, Iligan City, with 3 courts and a flat 50-peso entry fee. Players join the queue as a pair, a group of four, or alone, and see their ticket, status and how many teams are ahead. The caretaker sees the waiting list in order, calls a full game of 4 onto a free court, and marks games served or no-shows.
 
 Requirements: see [docs/requirements.md](docs/requirements.md).
+API reference: [docs/api.md](docs/api.md)
 
 **Note:** the staff pages (`/staff` and `/staff/services`) have no login yet. Anyone who opens them can use them.
 

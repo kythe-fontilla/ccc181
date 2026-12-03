@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Reports</h1>
+<p><a href="{{ url_for('staff_dashboard') }}">Back to dashboard</a></p>
+
+{% if days %}
+<div class="table-responsive mb-4">
+  <table class="table table-striped align-middle">
+    <caption>Last 7 days</caption>
+    <thead>
+      <tr>
+        <th scope="col">Day</th>
+        <th scope="col">Joined</th>
+        <th scope="col">Served</th>
+        <th scope="col">No-show</th>
+        <th scope="col">Left</th>
+        <th scope="col">Served %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in days %}
+      <tr>
+        <th scope="row">{{ d.day.strftime("%b %d") }}</th>
+        <td>{{ d.joined }}</td>
+        <td>{{ d.served }}</td>
+        <td>{{ d.no_show }}</td>
+        <td>{{ d.left_queue }}</td>
+        <td>{{ d.served_pct }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="alert alert-secondary" role="status">No tickets yet.</div>
+{% endif %}
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle">
+    <caption>Today by service</caption>
+    <thead>
+      <tr>
+        <th scope="col">Service</th>
+        <th scope="col">Tickets</th>
+        <th scope="col">Average wait</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in services %}
+      <tr>
+        <th scope="row">{{ s.name }}</th>
+        <td>{{ s.tickets }}</td>
+        <td>{% if s.avg_wait %}{{ (s.avg_wait.total_seconds() // 60)|int }} min{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="table-responsive mt-4">
+  <table class="table table-striped align-middle">
+    <caption>Fairness today: games played and average wait per player</caption>
+    <thead>
+      <tr>
+        <th scope="col">Player</th>
+        <th scope="col">Games played</th>
+        <th scope="col">Average wait</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in players %}
+      <tr>
+        <th scope="row">{{ p.name }}</th>
+        <td>{{ p.games }}</td>
+        <td>{% if p.avg_wait %}{{ (p.avg_wait.total_seconds() // 60)|int }} min{% else %}—{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No tickets today.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
