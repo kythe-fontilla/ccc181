@@ -8,7 +8,7 @@
 - **Student ID:** 2024-0812
 - **Section:** CS3B
 - **Date:** December 3, 2026
-- **Pull request:** TODO: paste the link to your pull request here
+- **Pull request:** https://github.com/kythe-fontilla/ccc181/pull/6
 
 ## 2. Plan
 
