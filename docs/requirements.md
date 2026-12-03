@@ -11,12 +11,12 @@
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | A player can join the queue as a pair, a group of four, or alone and get a ticket. | Must | **Yes** | Built (Week 3) |
-| FR-02 | A player can see their ticket number, status and how many teams are ahead. | Must | **Yes** | This week |
-| FR-03 | The caretaker can view the waiting list in order and call, serve or mark no-show. | Must | **Yes** | This week |
+| FR-02 | A player can see their ticket number, status and how many teams are ahead. | Must | **Yes** | Built (Week 6) |
+| FR-03 | The caretaker can view the waiting list in order and call, serve or mark no-show. | Must | **Yes** | Built (Week 6) |
 | FR-04 | A player can leave the queue. | Should | **Yes** | Built (Week 3) |
-| FR-05 ★ | The caretaker sees which courts are in use and which ticket is on each. | Must | **Yes** | This week |
+| FR-05 ★ | The caretaker sees which courts are in use and which ticket is on each. | Must | **Yes** | Built (Week 6) |
 | FR-06 ★ | The caretaker can see how many games each waiting team has played and how long they have waited. | Should | **Yes** | Built (Week 4) |
-| FR-07 ★ | The system picks the earliest waiting tickets that add up to exactly 4 players, never splitting a team, and assigns them to a free court. | Must | **Yes** | This week |
+| FR-07 ★ | The system picks the earliest waiting tickets that add up to exactly 4 players, never splitting a team, and assigns them to a free court. | Must | **Yes** | Built (Week 6) |
 | FR-08 | The caretaker can filter the waiting list by service. | Should | No | Built (Week 3) |
 | FR-09 | The caretaker can add, rename and switch off a service, and cannot delete a service that has tickets. | Must | **Yes** | Built (Week 4) |
 | FR-10 | The caretaker can delete a ticket that was created by mistake. | Should | **Yes** | Built (Week 4) |
